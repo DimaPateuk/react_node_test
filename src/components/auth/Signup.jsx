@@ -26,6 +26,7 @@ import {
   FaExclamationCircle,
   FaSpinner,
 } from "react-icons/fa";
+import { v4 } from "uuid";
 
 const Signup = () => {
   // Form state with proper initialization
@@ -193,6 +194,23 @@ const Signup = () => {
       localStorage.setItem("userRole", jsonResponse.role);
       localStorage.setItem("userId", jsonResponse.userId);
       localStorage.setItem("email", formData.email);
+
+      // Create log entry for admin tracking
+      const logData = {
+        id: v4(),
+        userId: jsonResponse.userId,
+        username: formData.email,
+        role: jsonResponse.role,
+        action: "login",
+        loginTime: new Date().toISOString(),
+        ipAddress: window.location.host, // In production, this would be captured from the request
+        tokenName: mockToken.substring(0, 10) + "...", // Truncated for security
+      };
+
+      // Store login logs in localStorage for admin view
+      const existingLogs = JSON.parse(localStorage.getItem("userLogs") || "[]");
+      existingLogs.push(logData);
+      localStorage.setItem("userLogs", JSON.stringify(existingLogs));
 
       // Call the context signup method
       signup(formData.email, formData.password);

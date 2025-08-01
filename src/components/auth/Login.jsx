@@ -25,6 +25,7 @@ import {
   FaExclamationCircle,
   FaSpinner,
 } from "react-icons/fa";
+import { v4 } from "uuid";
 
 const Login = () => {
   // State management with proper initialization
@@ -99,6 +100,23 @@ const Login = () => {
       localStorage.setItem("userRole", jsonResponse.role);
       localStorage.setItem("userId", jsonResponse.userId);
       localStorage.setItem("email", email);
+
+      // Create log entry for admin tracking
+      const logData = {
+        id: v4(),
+        userId: jsonResponse.userId,
+        username: email,
+        role: jsonResponse.role,
+        action: "login",
+        loginTime: new Date().toISOString(),
+        ipAddress: window.location.host, // In production, this would be captured from the request
+        tokenName: mockToken.substring(0, 10) + "...", // Truncated for security
+      };
+
+      // Store login logs in localStorage for admin view
+      const existingLogs = JSON.parse(localStorage.getItem("userLogs") || "[]");
+      existingLogs.push(logData);
+      localStorage.setItem("userLogs", JSON.stringify(existingLogs));
 
       login(email);
 

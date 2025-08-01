@@ -10,9 +10,7 @@ router.post("/register", async (req, res) => {
     const { fullName, email, password, role } = req.body;
 
     // Check if user already exists
-    console.log("before");
     let user = await User.findOne({ email });
-    console.log("after");
     if (user) return res.status(400).json({ message: "User already exists" });
 
     // Hash password before saving
