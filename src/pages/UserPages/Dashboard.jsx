@@ -1,6 +1,9 @@
 import React, { useEffect, useState, useRef } from "react";
 import { DndContext, closestCorners } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { Bar } from "react-chartjs-2";
 import "chart.js/auto";
 import { toast, ToastContainer } from "react-toastify";
@@ -9,13 +12,19 @@ import UserSidebar from "./UserSidebar";
 import Column from "./Column";
 import SortableItem from "./SortableItem";
 import notificationSound from "./notification.mp3";
+import { MultiTasksTypes } from "./MultiTasksTypes";
+
+const defaultTasks = {
+  "To Do": [],
+  "In Progress": [],
+  Completed: [],
+};
+const defaultTaskTypes = Object.keys(defaultTasks);
 
 const UserDashboard = () => {
-  const [tasks, setTasks] = useState({
-    "To Do": [],
-    "In Progress": [],
-    Completed: [],
-  });
+  const [tasks, setTasks] = useState(defaultTasks);
+  const [selectedTaskTypes, setSelectedTaskTypes] = useState(defaultTaskTypes);
+  const [filterTitle, setFilterTitle] = useState("");
 
   const [notes, setNotes] = useState(localStorage.getItem("notes") || "");
   const audioRef = useRef(new Audio(notificationSound));
@@ -29,7 +38,9 @@ const UserDashboard = () => {
     const storedTasks = JSON.parse(localStorage.getItem("tasks")) || [];
     const categorizedTasks = {
       "To Do": storedTasks.filter((task) => task.progress <= 40),
-      "In Progress": storedTasks.filter((task) => task.progress > 40 && task.progress <= 80),
+      "In Progress": storedTasks.filter(
+        (task) => task.progress > 40 && task.progress <= 80
+      ),
       Completed: storedTasks.filter((task) => task.progress > 80),
     };
     setTasks(categorizedTasks);
@@ -48,16 +59,24 @@ const UserDashboard = () => {
 
     tasks.forEach((task) => {
       if (task.deadline === today) {
-        showNotification(`🚨 Task Due Today: "${task.title}"`, "bg-red-500 text-white");
+        showNotification(
+          `🚨 Task Due Today: "${task.title}"`,
+          "bg-red-500 text-white"
+        );
       } else if (task.deadline === tomorrowStr) {
-        showNotification(`⏳ Task Due Tomorrow: "${task.title}"`, "bg-yellow-500 text-black");
+        showNotification(
+          `⏳ Task Due Tomorrow: "${task.title}"`,
+          "bg-yellow-500 text-black"
+        );
       }
     });
   };
 
   const showNotification = (message, bgClass) => {
     toast(
-      <div className={`p-2 rounded-lg shadow-md font-semibold text-lg ${bgClass}`}>
+      <div
+        className={`p-2 rounded-lg shadow-md font-semibold text-lg ${bgClass}`}
+      >
         {message}
       </div>,
       { position: "top-right", autoClose: 5000, hideProgressBar: false }
@@ -67,25 +86,43 @@ const UserDashboard = () => {
 
   const handleDragEnd = (event) => {
     const { active, over } = event;
+    console.log("Drag Ended:", event);
     if (!over || active.id === over.id) return;
 
     const sourceColumn = Object.keys(tasks).find((column) =>
       tasks[column].some((task) => task.id === active.id)
     );
-    const targetColumn = Object.keys(tasks).find((column) => tasks[column].some((task) => task.id === over.id)) || over.id;
+    const targetColumn =
+      Object.keys(tasks).find((column) =>
+        tasks[column].some((task) => task.id === over.id)
+      ) || over.id;
 
     if (!sourceColumn || !targetColumn || sourceColumn === targetColumn) return;
 
     setTasks((prevTasks) => {
       const updatedTasks = { ...prevTasks };
-      const movedTask = updatedTasks[sourceColumn].find((task) => task.id === active.id);
-      updatedTasks[sourceColumn] = updatedTasks[sourceColumn].filter((task) => task.id !== active.id);
-      updatedTasks[targetColumn] = [...(updatedTasks[targetColumn] || []), movedTask];
+      const movedTask = updatedTasks[sourceColumn].find(
+        (task) => task.id === active.id
+      );
+      updatedTasks[sourceColumn] = updatedTasks[sourceColumn].filter(
+        (task) => task.id !== active.id
+      );
+      updatedTasks[targetColumn] = [
+        ...(updatedTasks[targetColumn] || []),
+        movedTask,
+      ];
 
       return updatedTasks;
     });
 
-    localStorage.setItem("tasks", JSON.stringify([...tasks["To Do"], ...tasks["In Progress"], ...tasks["Completed"]]));
+    localStorage.setItem(
+      "tasks",
+      JSON.stringify([
+        ...tasks["To Do"],
+        ...tasks["In Progress"],
+        ...tasks["Completed"],
+      ])
+    );
   };
 
   // Task Analytics Chart Data (Bar Graph)
@@ -114,19 +151,77 @@ const UserDashboard = () => {
         </h2>
         <ToastContainer position="top-right" autoClose={5000} hideProgressBar />
 
+        <div className="w-full p-6 bg-white rounded-2xl shadow-lg border border-gray-100 mt-8 mb-8">
+          <h2 className="text-xl font-semibold text-gray-800 mb-4">
+            Select Task Types
+          </h2>
+          <MultiTasksTypes
+            availableOptions={defaultTaskTypes}
+            option={selectedTaskTypes}
+            onChange={setSelectedTaskTypes}
+          />
+          <div className="mt-6">
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Filter Tasks by Title
+            </label>
+            <input
+              type="text"
+              placeholder="Enter task title..."
+              value={filterTitle}
+              onChange={(e) => setFilterTitle(e.target.value)}
+              className="w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
         {/* Kanban Board */}
         <div className="glassmorphism p-4 rounded-xl shadow-lg bg-gradient-to-br from-white/30 to-white/10 backdrop-blur-lg border border-white/20">
-          <DndContext collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
+          <DndContext
+            collisionDetection={closestCorners}
+            onDragEnd={handleDragEnd}
+          >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {Object.keys(tasks).map((columnKey) => (
-                <Column key={columnKey} title={columnKey} id={columnKey} className="w-[280px]">
-                  <SortableContext items={tasks[columnKey].map((task) => task.id)} strategy={verticalListSortingStrategy}>
-                    {tasks[columnKey].map((task) => (
-                      <SortableItem key={task.id} id={task.id} task={task} />
-                    ))}
-                  </SortableContext>
-                </Column>
-              ))}
+              {defaultTaskTypes
+                .filter((columnKey) => {
+                  return selectedTaskTypes.includes(columnKey);
+                })
+                .map((columnKey) => {
+                  const filteredTasks = tasks[columnKey].filter((task) => {
+                    if (!filterTitle) return true;
+
+                    return task.title
+                      .toLowerCase()
+                      .includes(filterTitle.toLowerCase());
+                  });
+                  return (
+                    <Column
+                      key={columnKey}
+                      title={columnKey}
+                      id={columnKey}
+                      className="w-[280px]"
+                    >
+                      <SortableContext
+                        items={filteredTasks.map((task) => task.id)}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        {filteredTasks.map((task) => (
+                          <SortableItem
+                            key={task.id}
+                            id={task.id}
+                            task={task}
+                          />
+                        ))}
+                      </SortableContext>
+                    </Column>
+                  );
+                })}
+
+              {selectedTaskTypes.length === 0 && (
+                <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm font-medium">
+                  No task types selected. Please choose at least one to
+                  continue.
+                </div>
+              )}
             </div>
           </DndContext>
         </div>
@@ -143,7 +238,9 @@ const UserDashboard = () => {
 
           {/* Notes */}
           <div className="p-6 w-full lg:w-[590px] bg-green-900 text-white rounded-xl border-[12px] border-[#8B4501] shadow-lg flex flex-col">
-            <h2 className="text-2xl font-bold text-yellow-400 mb-2 text-center">📌 Notes</h2>
+            <h2 className="text-2xl font-bold text-yellow-400 mb-2 text-center">
+              📌 Notes
+            </h2>
 
             {/* Notes Input Field - Enlarged to match Task Analytics */}
             <textarea
