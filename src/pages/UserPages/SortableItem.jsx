@@ -1,4 +1,3 @@
-import React from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
@@ -9,7 +8,8 @@ const priorityColors = {
 };
 
 const SortableItem = ({ id, task }) => {
-  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id });
+  const { attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({ id });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -27,7 +27,8 @@ const SortableItem = ({ id, task }) => {
       }`}
     >
       <p className="font-semibold">{task.title}</p>
-      <p className="text-sm text-gray-700">{task.description}</p> {/* Description instead of priority */}
+      <p className="text-sm text-gray-700">{task.description}</p>{" "}
+      {/* Description instead of priority */}
       <p className="text-xs text-gray-600">Deadline: {task.deadline}</p>
     </div>
   );
